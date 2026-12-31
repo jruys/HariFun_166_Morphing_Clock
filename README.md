@@ -1,49 +1,47 @@
-# HariFun\_166\_Morphing\_Clock modified by SnowHead and Jruys
+# MorphingClock8266
 
-----------
+A modernized **ESP8266** firmware for 64×32 HUB75 RGB LED matrix clocks, evolved from HariFun's *Morphing Digital Clock* and SnowHead's parallel-morphing fork.
 
-**Update: Don't use this code** - the vibe coding AI broke multiple bits, amongst others the night mode. Working on a fix.
+## Major Features
 
-Forked from SnowHeads version which stopped working in 2026 because HTTP time request was sunset, back to NTP
-This fork only works for ESP8266
-Gemini helped with the fixes, it's not clean at all but at least it works again
+* **Responsive Web Interface:** Dark-mode UI with live preview before saving, optional Basic Auth (with a 10-minute power-cycle recovery window), a `/info` diagnostics page, JSON `/status` endpoint, and browser-based OTA firmware updates.
+* **Proper Time & Timezones:** Native POSIX timezone support with automatic global DST via SNTP, including automatic local NTP discovery via DHCP Option 42.
+* **Display & Animations:** Parallel digit morphing across 9 animation styles, 6-digit or large 4-digit layouts, bold font toggle, leading-zero suppression, calibrated rainbow mode, X/Y alignment shift, and Night Mode (display off or dimmed color override).
+* **Text Notifications:** On-demand static or scrolling messages triggered from the Web UI, HTTP API, or MQTT—supporting 3 font sizes, custom foreground/background colors, wake-from-sleep, degree symbols (`°`), and accented Western European characters.
+* **MQTT & Smart Home Integration:** Retained device state, LWT availability, AWTRIX-style notifications, and live parameter control. See [**MQTT.md**](MQTT.md) for topics, JSON payloads, and Node-RED examples.
 
-----------
+## Hardware & Panel Notes
 
-Read what this code primary was all about on [Instructable](https://www.instructables.com/id/Morphing-Digital-Clock/).
+For the physical build, power supply, and wiring guide, refer to the original [Instructables guide](https://www.instructables.com/id/Morphing-Digital-Clock/).
 
-**CHANGES BY JRUYS**
+* **Recommended Panels:** Use a standard **64×32, 1/16-scan (`16S`) HUB75** indoor RGB LED matrix (P2.5, P3, P4, or P5). Avoid 1/32-scan (`32S`) HUB75E panels and `3840 Hz` S-PWM driver panels (such as `ICN2053` / `FM6353`), which are not supported by `PxMatrix`.
+* **Panel Quirks:** Pin definitions and `configureMatrixQuirks()` live near the top of `MorphingClock8266/MorphingClock8266.ino` if your panel requires a color-order swap (`RGB`/`RBG`/`BGR`) or `FM6124` / `FM6126A` driver initialization.
 
-- Changed back to NTP
-- Updated configuration webpage
-- Updated code to play nicely with latest ESP8266 board definitions and libraries (June 2026)
+## Building & First Setup
 
-Known issues
-- Changing clock color messes with time (it jumps forward/back a few seconds) - quick fix is to reset clock
-- Nigtmode does not work properly in 12hr mode (it evaluates based on 12hr clock, so night kicks in twice per day)
-- DST logic is for Europe only - sorry for being selfish but main goal was to get my own clock running again
+1. **Dependencies:** Install **ESP8266 Arduino Core 3.x** along with `PxMatrix`, `WiFiManager`, and `PubSubClient` (v2.8+).
+2. **Board Settings (Arduino IDE):**
+   * **CPU Frequency:** `160 MHz` *(strongly recommended for smooth notification scrolling and responsive web/MQTT handling)*
+   * **Flash Size:** Select a layout with **LittleFS** enabled.
+3. **Precompiled Binary:** A ready-to-flash binary (with build target details) is also available in the [`binary/`](binary/) folder.
+4. **First Boot:** On first startup (or when Wi-Fi is unavailable), the clock starts a setup access point named **`MorphClock`** (password: `MorphClock`) at `http://192.168.4.1`.
+5. **Access & Updates:** Once connected, the clock displays its IP address on the matrix and is also reachable via mDNS (`.local`). Subsequent firmware updates can be uploaded directly through the Web UI.
 
-What I really would like to do but isn't in this version
-- Use native time.h and do away with the odd manual NTP code
-- Add tickbox to suppress leading zero on hour display
-- Fix color change second drift bug
+## Web Interface
 
-**CHANGES BY SNOWHEAD**
+![MorphingClock8266 Web Interface](images/IF_8266.png)
 
-- Changed from NTP to HTTP time request (via ESP8266HTTPClient library)
-- No further mess around with timezones and DST settings. The default timezone "ip" (case sensitive!) will force the server to determine your location and DST state by analyzing your public IP. Only if you're connected via a foreign proxy to the internet you will have to set your local timezone regarding the list on [WTA](http://worldtimeapi.org/api/timezones). DST settings will always be detected automatically.
-- Digits will not further morphed digit by digit but all in parallel.
-- Easier selection of digit color.
-- Patch for weak ESP8266-12E included
-- Night-Mode, if "Start" or "End" hour are different from zero, the display will switch off between this both times
-- permanent accessible Web-Interface for live change of the settings (military, timezone, color, fadingspeed, nightmode - settings take only effect after clicking button "Save"
+## Demo Videos
 
-Click photo for a quick demo.
+Original by HariFun:
 
-original: [![Morphing Clock](https://img.youtube.com/vi/i0M6F4wRxGc/0.jpg)](https://www.youtube.com/watch?v=i0M6F4wRxGc)
+[![Morphing Clock (Original)](https://img.youtube.com/vi/i0M6F4wRxGc/0.jpg)](https://www.youtube.com/watch?v=i0M6F4wRxGc)
 
-modified: [![Morphing Clock](https://img.youtube.com/vi/GLg5dzmM7W4/0.jpg)](https://youtu.be/GLg5dzmM7W4)
+Parallel morphing by SnowHead:
 
-Because the ESP8266 is not able to dimm the brightness by PWM (trying this will produce an ugly flicker) the ESP8266 can set the display only to off in nightmode, can in normal state not reduce the brightness and must use all colors in full brightness.
+[![Morphing Clock (Parallel Morphing)](https://img.youtube.com/vi/GLg5dzmM7W4/0.jpg)](https://youtu.be/GLg5dzmM7W4)
 
-ESP8266:![MorphingClock](images/IF_8266.jpg)
+## Credits & History
+
+* [**HariFun**](https://www.instructables.com/id/Morphing-Digital-Clock/) for the original *Morphing Digital Clock* concept, segment-morphing engine, and hardware build guide.
+* **SnowHead** for reworking the animation engine so all digits morph simultaneously, and for introducing the original persistent web interface and night mode.

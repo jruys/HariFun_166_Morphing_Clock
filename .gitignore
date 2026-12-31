@@ -1,23 +1,21 @@
-# Windows thumbnail cache files
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
 Thumbs.db
 ehthumbs.db
-ehthumbs_vista.db
-
-# Folder config file
 Desktop.ini
 
-# Recycle Bin used on file shares
-$RECYCLE.BIN/
+# Arduino IDE / compiled output
+build/
+*.elf
+*.map
+*.hex
 
-# Windows Installer files
-*.cab
-*.msi
-*.msm
-*.msp
-
-# Windows shortcuts
-*.lnk
-
-# =========================
-# Operating System Files
-# =========================
+# Editors
+.vscode/
+*.swp
+*~

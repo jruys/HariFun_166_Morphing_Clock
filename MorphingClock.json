@@ -1,0 +1,668 @@
+[
+    {
+        "id": "a8266c10c4000001",
+        "type": "tab",
+        "label": "MorphingClock",
+        "disabled": false,
+        "info": "Example Node-RED flows for MorphingClock8266 / MorphingClock32.\n\nSetup after import:\n1. Open any MQTT node and point the broker config to your local MQTT broker.\n2. If you changed Base Topic in the clock Web UI from `morphclock`, update the 5 MQTT node topics.\n3. For the optional HTTP `/status` node, update the hostname/IP (and add Basic Auth credentials if Web UI password is enabled).",
+        "env": []
+    },
+    {
+        "id": "a8266c10c4000002",
+        "type": "mqtt-broker",
+        "name": "Local MQTT Broker",
+        "broker": "localhost",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "a8266c10c4000010",
+        "type": "group",
+        "z": "a8266c10c4000001",
+        "name": "1. Status & Availability",
+        "style": {
+            "stroke": "#3b82f6",
+            "fill": "#1e3a5f",
+            "fill-opacity": "0.12",
+            "label": true,
+            "color": "#3b82f6"
+        },
+        "nodes": [
+            "a8266c10c4000101",
+            "a8266c10c4000102",
+            "a8266c10c4000105",
+            "a8266c10c4000103",
+            "a8266c10c4000104",
+            "a8266c10c4000106",
+            "a8266c10c4000107",
+            "a8266c10c4000108",
+            "a8266c10c4000109"
+        ],
+        "x": 54,
+        "y": 39,
+        "w": 752,
+        "h": 302
+    },
+    {
+        "id": "a8266c10c4000101",
+        "type": "comment",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000010",
+        "name": "MQTT state & availability (retained) + optional HTTP /status poll",
+        "info": "Subscribes to retained `morphclock/availability` (online/offline LWT) and `morphclock/state` (live JSON state).\nAlso includes an on-demand GET request to `/status` for the full 46-field diagnostics JSON.",
+        "x": 270,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "a8266c10c4000102",
+        "type": "mqtt in",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000010",
+        "name": "Availability (LWT)",
+        "topic": "morphclock/availability",
+        "qos": "0",
+        "datatype": "utf8",
+        "broker": "a8266c10c4000002",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 140,
+        "wires": [
+            [
+                "a8266c10c4000105"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000105",
+        "type": "debug",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000010",
+        "name": "Availability",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 470,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "a8266c10c4000103",
+        "type": "mqtt in",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000010",
+        "name": "Clock State (JSON)",
+        "topic": "morphclock/state",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "a8266c10c4000002",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 200,
+        "wires": [
+            [
+                "a8266c10c4000104",
+                "a8266c10c4000106"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000104",
+        "type": "function",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000010",
+        "name": "Show Status Badge",
+        "func": "const s = msg.payload;\nif (!s || typeof s !== 'object') return null;\n\nconst mode = s.sleeping ? 'Sleeping' : (s.rainbow ? 'Rainbow' : (s.color || 'On'));\nconst fill = s.sleeping ? 'grey' : (s.notifyActive ? 'yellow' : 'green');\nconst parts = [\n  mode,\n  (s.rssi !== undefined ? s.rssi + ' dBm' : null),\n  s.fw || null,\n  (s.dirty ? 'unsaved' : null)\n].filter(Boolean);\n\nnode.status({ fill, shape: 'dot', text: parts.join(' | ') });\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 240,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "a8266c10c4000106",
+        "type": "debug",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000010",
+        "name": "Clock State",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 470,
+        "y": 190,
+        "wires": []
+    },
+    {
+        "id": "a8266c10c4000107",
+        "type": "inject",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000010",
+        "name": "Poll HTTP /status",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "str",
+        "x": 160,
+        "y": 300,
+        "wires": [
+            [
+                "a8266c10c4000108"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000108",
+        "type": "http request",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000010",
+        "name": "GET /status",
+        "method": "GET",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "http://morphclock.local/status",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 410,
+        "y": 300,
+        "wires": [
+            [
+                "a8266c10c4000109"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000109",
+        "type": "debug",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000010",
+        "name": "HTTP /status (46 fields)",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 660,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "a8266c10c4000020",
+        "type": "group",
+        "z": "a8266c10c4000001",
+        "name": "2. Text Notifications",
+        "style": {
+            "stroke": "#22c55e",
+            "fill": "#14532d",
+            "fill-opacity": "0.12",
+            "label": true,
+            "color": "#22c55e"
+        },
+        "nodes": [
+            "a8266c10c4000201",
+            "a8266c10c4000202",
+            "a8266c10c4000203",
+            "a8266c10c4000204",
+            "a8266c10c4000205",
+            "a8266c10c4000210",
+            "a8266c10c4000209",
+            "a8266c10c4000211"
+        ],
+        "x": 54,
+        "y": 359,
+        "w": 752,
+        "h": 352
+    },
+    {
+        "id": "a8266c10c4000201",
+        "type": "comment",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000020",
+        "name": "Send plain text or JSON banners to morphclock/notify (QoS 0, retain false)",
+        "info": "Keys: text, color (#RRGGBB or [r,g,b]), background, duration (1..300s), repeat (0..20), scrollSpeed (25..400), size (1..3), center (bool), hold (bool), wakeup (bool), textCase (0..2).",
+        "x": 300,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "a8266c10c4000202",
+        "type": "inject",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000020",
+        "name": "Plain text (quick alert)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "Dinner is ready!",
+        "payloadType": "str",
+        "x": 210,
+        "y": 460,
+        "wires": [
+            [
+                "a8266c10c4000210"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000203",
+        "type": "inject",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000020",
+        "name": "Centered text + degree symbol",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"text\": \"21.5°C\", \"color\": \"#22c55e\", \"duration\": 6, \"size\": 2, \"center\": true}",
+        "payloadType": "json",
+        "x": 210,
+        "y": 510,
+        "wires": [
+            [
+                "a8266c10c4000210"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000204",
+        "type": "inject",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000020",
+        "name": "Scrolling banner (repeat + wake)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"text\": \"Front door opened - check hallway\", \"color\": \"#f59e0b\", \"background\": \"#180800\", \"repeat\": 2, \"scrollSpeed\": 110, \"size\": 2, \"wakeup\": true}",
+        "payloadType": "json",
+        "x": 210,
+        "y": 560,
+        "wires": [
+            [
+                "a8266c10c4000210"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000205",
+        "type": "inject",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000020",
+        "name": "Pinned alert (hold until dismissed)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"text\": \"BELL\", \"color\": \"#ef4444\", \"size\": 3, \"center\": true, \"hold\": true, \"wakeup\": true}",
+        "payloadType": "json",
+        "x": 210,
+        "y": 610,
+        "wires": [
+            [
+                "a8266c10c4000210"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000210",
+        "type": "mqtt out",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000020",
+        "name": "Publish morphclock/notify",
+        "topic": "morphclock/notify",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "a8266c10c4000002",
+        "x": 590,
+        "y": 535,
+        "wires": []
+    },
+    {
+        "id": "a8266c10c4000209",
+        "type": "inject",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000020",
+        "name": "Dismiss active notification",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "str",
+        "x": 210,
+        "y": 670,
+        "wires": [
+            [
+                "a8266c10c4000211"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000211",
+        "type": "mqtt out",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000020",
+        "name": "Publish morphclock/notify/dismiss",
+        "topic": "morphclock/notify/dismiss",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "a8266c10c4000002",
+        "x": 590,
+        "y": 670,
+        "wires": []
+    },
+    {
+        "id": "a8266c10c4000030",
+        "type": "group",
+        "z": "a8266c10c4000001",
+        "name": "3. Settings & Control",
+        "style": {
+            "stroke": "#f59e0b",
+            "fill": "#78350f",
+            "fill-opacity": "0.12",
+            "label": true,
+            "color": "#f59e0b"
+        },
+        "nodes": [
+            "a8266c10c4000301",
+            "a8266c10c4000302",
+            "a8266c10c4000303",
+            "a8266c10c4000304",
+            "a8266c10c4000305",
+            "a8266c10c4000306",
+            "a8266c10c4000307",
+            "a8266c10c4000320"
+        ],
+        "x": 54,
+        "y": 729,
+        "w": 752,
+        "h": 392
+    },
+    {
+        "id": "a8266c10c4000301",
+        "type": "comment",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000030",
+        "name": "Live settings via morphclock/set (omitting \"save\":true avoids flash wear)",
+        "info": "Changes apply immediately in RAM; include \"save\":true to persist to LittleFS.\nmorphStyle: slide, scroll, scrolldown, trace, drop, dissolve, wipe, spin, none (or 0..8).\nAlso supports: hour24, leadingZero, offsetX, offsetY, tz, ntpServer, name, testMode (r/g/b/88/off).",
+        "x": 290,
+        "y": 770,
+        "wires": []
+    },
+    {
+        "id": "a8266c10c4000302",
+        "type": "inject",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000030",
+        "name": "Color + Morph Style (Live preview + demo)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"color\": \"#3b82f6\", \"bold\": true, \"morphStyle\": \"wipe\", \"morphDelay\": 45, \"demo\": true}",
+        "payloadType": "json",
+        "x": 230,
+        "y": 830,
+        "wires": [
+            [
+                "a8266c10c4000320"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000303",
+        "type": "inject",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000030",
+        "name": "Rainbow + Large HH:MM (no seconds)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"rainbow\": true, \"showSeconds\": false, \"blinkColon\": true}",
+        "payloadType": "json",
+        "x": 230,
+        "y": 880,
+        "wires": [
+            [
+                "a8266c10c4000320"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000304",
+        "type": "inject",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000030",
+        "name": "Night Mode 23:00-07:00 dim red (Save to flash)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"nightEnabled\": true, \"nightStart\": 23, \"nightEnd\": 7, \"nightAction\": \"color\", \"nightColor\": \"#400000\", \"save\": true}",
+        "payloadType": "json",
+        "x": 230,
+        "y": 930,
+        "wires": [
+            [
+                "a8266c10c4000320"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000305",
+        "type": "inject",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000030",
+        "name": "Display OFF (Manual sleep)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"power\": false}",
+        "payloadType": "json",
+        "x": 230,
+        "y": 980,
+        "wires": [
+            [
+                "a8266c10c4000320"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000306",
+        "type": "inject",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000030",
+        "name": "Display ON (Wake)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"power\": true}",
+        "payloadType": "json",
+        "x": 230,
+        "y": 1030,
+        "wires": [
+            [
+                "a8266c10c4000320"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000307",
+        "type": "inject",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000030",
+        "name": "Revert unsaved live changes",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"revert\": true}",
+        "payloadType": "json",
+        "x": 230,
+        "y": 1080,
+        "wires": [
+            [
+                "a8266c10c4000320"
+            ]
+        ]
+    },
+    {
+        "id": "a8266c10c4000320",
+        "type": "mqtt out",
+        "z": "a8266c10c4000001",
+        "g": "a8266c10c4000030",
+        "name": "Publish morphclock/set",
+        "topic": "morphclock/set",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "a8266c10c4000002",
+        "x": 590,
+        "y": 955,
+        "wires": []
+    }
+]

@@ -126,3 +126,5 @@ msg.topic = "morphclock/notify";
 msg.payload = { text: "" };
 return msg;
 ```
+
+For more examples import [this file](MorphingClock.json) into Node-RED
